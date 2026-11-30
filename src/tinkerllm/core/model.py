@@ -1,0 +1,51 @@
+import torch
+from torch import nn
+import torch.nn.functional as F
+
+
+def _init_module(module: nn.Module) -> None:
+    if isinstance(module, nn.Linear):
+        nn.init.normal_(module.weight, std=0.02)
+        if module.bias is not None:
+            nn.init.zeros_(module.bias)
+    elif isinstance(module, nn.Embedding):
+        nn.init.normal_(module.weight, std=0.02)
+
+
+class LanguageModel(nn.Module):
+    def __init__(
+        self,
+        vocab_size: int,
+        dim: int,
+        blocks: list[nn.Module],
+        max_seq_len: int,
+        norm: nn.Module,
+        tie_weights: bool = True,
+    ):
+        super().__init__()
+        self.max_seq_len = max_seq_len
+        self.token_embedding = nn.Embedding(vocab_size, dim)
+        self.position_embedding = nn.Embedding(max_seq_len, dim)
+        self.blocks = nn.ModuleList(blocks)
+        self.norm = norm
+        self.head = nn.Linear(dim, vocab_size, bias=False)
+        if tie_weights:
+            self.head.weight = self.token_embedding.weight
+        self.apply(_init_module)
+
+    def forward(self, tokens: torch.Tensor) -> torch.Tensor:
+        _, time = tokens.shape
+        if time > self.max_seq_len:
+            raise ValueError(f"sequence length {time} exceeds max_seq_len {self.max_seq_len}")
+        positions = torch.arange(time, device=tokens.device)
+        x = self.token_embedding(tokens) + self.position_embedding(positions)
+        for block in self.blocks:
+            x = block(x)
+        return self.head(self.norm(x))
+
+    def loss(self, tokens: torch.Tensor) -> torch.Tensor:
+        if tokens.size(1) < 2:
+            raise ValueError("need at least 2 tokens to compute next-token loss")
+        logits = self(tokens[:, :-1])
+        targets = tokens[:, 1:]
+        return F.cross_entropy(logits.reshape(-1, logits.size(-1)), targets.reshape(-1))
