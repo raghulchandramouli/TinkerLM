@@ -5,6 +5,8 @@ from tinkerllm.architectures.gpt2 import build_gpt2
 from tinkerllm.nn.attention.mha import MultiHeadAttention
 from tinkerllm.training import load_checkpoint, save_checkpoint, train_steps
 
+pytestmark = pytest.mark.core
+
 VOCAB = 32
 
 

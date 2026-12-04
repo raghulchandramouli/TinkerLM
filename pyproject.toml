@@ -17,9 +17,20 @@ dev = [
     "pytest>=8.0",
     "ruff>=0.4",
 ]
+modal = [
+    "modal>=0.64",
+]
+
+[project.scripts]
+tinkerllm-verify = "tinkerllm.verify:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = [
+    "core: Milestone A core transformer, attention, and training checks",
+    "remote: Remote job registry and local remote-job execution checks",
+    "modal: Optional live Modal smoke test (requires modal setup and TINKERLLM_RUN_MODAL=1)",
+]
