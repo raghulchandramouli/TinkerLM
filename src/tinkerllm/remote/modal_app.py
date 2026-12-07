@@ -2,6 +2,8 @@
 
 Usage:
     modal run src/tinkerllm/remote/modal_app.py --name train_gpt2
+    modal run src/tinkerllm/remote/modal_app.py --name train_gpt2 --steps 10 --lr 1e-3 --seed 42
+    modal run src/tinkerllm/remote/modal_app.py --name smoke_verify --kwargs '{"steps": 3}'
 """
 
 from pathlib import Path
@@ -9,7 +11,12 @@ from pathlib import Path
 import modal
 
 from tinkerllm.remote import jobs  # noqa: F401  (registers built-in jobs)
-from tinkerllm.remote.registry import get_job, list_jobs
+from tinkerllm.remote.registry import (
+    get_job,
+    list_jobs,
+    parse_job_args,
+    validate_job_call,
+)
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -30,5 +37,9 @@ for _name in list_jobs():
 
 
 @app.local_entrypoint()
-def main(name: str):
-    print(_remote[name].remote())
+def main(*arglist: str):
+    name, job_kwargs = parse_job_args(arglist)
+    validate_job_call(name, job_kwargs, available=_remote)
+    result = _remote[name].remote(**job_kwargs)
+    print(result)
+    return result

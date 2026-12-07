@@ -22,7 +22,9 @@ tinkerllm/
 │   ├── architectures/   # Paper-specific reference compositions
 │   ├── training/        # Portable tiny-model trainer
 │   ├── evaluation/      # Metrics, correctness checks, diagnostics
-│   └── experiments/     # Controlled budget-matched ablations
+│   ├── experiments/     # Controlled budget-matched ablations
+│   ├── remote/          # Job registry & Modal GPU runner
+│   └── verify.py        # Scoped verification CLI
 ├── examples/            # Runnable scripts & demos
 ├── learn/               # Annotated concept notes & labs
 └── tests/               # Shape, causality, state, and reference tests
@@ -32,4 +34,33 @@ tinkerllm/
 
 ```bash
 pip install -e ".[dev]"
+```
+
+## Scoped Verification
+
+Run lint and tests by scope:
+
+```bash
+python -m tinkerllm.verify                  # ruff + core + remote (local)
+python -m tinkerllm.verify --scope core     # Milestone A core checks only
+python -m tinkerllm.verify --scope remote   # remote registry, CLI dispatch, and local job smoke checks
+python -m tinkerllm.verify --scope modal    # live Modal smoke job (requires modal setup)
+python -m tinkerllm.verify --modal          # all local checks + live Modal smoke job
+```
+
+## Remote GPU Execution (Modal)
+
+Install the optional Modal extra and authenticate once:
+
+```bash
+pip install -e ".[modal]"
+modal setup
+```
+
+Run any registered job on Modal (with optional keyword arguments via CLI flags or `--kwargs` JSON):
+
+```bash
+modal run src/tinkerllm/remote/modal_app.py --name smoke_verify
+modal run src/tinkerllm/remote/modal_app.py --name train_gpt2 --steps 20 --lr 3e-4 --seed 0
+modal run src/tinkerllm/remote/modal_app.py --name train_gpt2 --kwargs '{"steps": 50, "lr": 1e-3}'
 ```
