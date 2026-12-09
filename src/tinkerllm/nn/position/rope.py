@@ -27,7 +27,7 @@ class RotaryEmbedding(nn.Module):
         emb = torch.cat((freqs, freqs), dim=-1)
         return emb.cos()[None, None, :, :], emb.sin()[None, None, :, :]
 
-    def apply(self, x: torch.Tensor, offset: int = 0) -> torch.Tensor:
+    def rotate(self, x: torch.Tensor, offset: int = 0) -> torch.Tensor:
         """Apply RoPE to a tensor of shape (batch, heads, seq_len, head_dim)."""
         if x.size(-1) != self.head_dim:
             raise ValueError(f"expected head_dim {self.head_dim}, got {x.size(-1)}")
@@ -39,4 +39,4 @@ class RotaryEmbedding(nn.Module):
     def forward(
         self, q: torch.Tensor, k: torch.Tensor, offset: int = 0
     ) -> tuple[torch.Tensor, torch.Tensor]:
-        return self.apply(q, offset=offset), self.apply(k, offset=offset)
+        return self.rotate(q, offset=offset), self.rotate(k, offset=offset)
