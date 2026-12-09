@@ -120,8 +120,8 @@ def test_rope_preserves_norm_and_relative_dot_product():
     # Relative position invariance: dot(RoPE(q, m), RoPE(k, n)) == dot(RoPE(q, m+s), RoPE(k, n+s)).
     q_single = torch.randn(1, 1, 1, 16)
     k_single = torch.randn(1, 1, 1, 16)
-    dot_0_3 = (rope.apply(q_single, offset=0) * rope.apply(k_single, offset=3)).sum()
-    dot_5_8 = (rope.apply(q_single, offset=5) * rope.apply(k_single, offset=8)).sum()
+    dot_0_3 = (rope.rotate(q_single, offset=0) * rope.rotate(k_single, offset=3)).sum()
+    dot_5_8 = (rope.rotate(q_single, offset=5) * rope.rotate(k_single, offset=8)).sum()
     torch.testing.assert_close(dot_0_3, dot_5_8, atol=1e-5, rtol=1e-5)
 
     with pytest.raises(ValueError):

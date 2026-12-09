@@ -21,11 +21,14 @@ class LanguageModel(nn.Module):
         max_seq_len: int,
         norm: nn.Module,
         tie_weights: bool = True,
+        use_position_embedding: bool = True,
     ):
         super().__init__()
         self.max_seq_len = max_seq_len
         self.token_embedding = nn.Embedding(vocab_size, dim)
-        self.position_embedding = nn.Embedding(max_seq_len, dim)
+        self.position_embedding = (
+            nn.Embedding(max_seq_len, dim) if use_position_embedding else None
+        )
         self.blocks = nn.ModuleList(blocks)
         self.norm = norm
         self.head = nn.Linear(dim, vocab_size, bias=False)
@@ -37,8 +40,10 @@ class LanguageModel(nn.Module):
         _, time = tokens.shape
         if time > self.max_seq_len:
             raise ValueError(f"sequence length {time} exceeds max_seq_len {self.max_seq_len}")
-        positions = torch.arange(time, device=tokens.device)
-        x = self.token_embedding(tokens) + self.position_embedding(positions)
+        x = self.token_embedding(tokens)
+        if self.position_embedding is not None:
+            positions = torch.arange(time, device=tokens.device)
+            x = x + self.position_embedding(positions)
         for block in self.blocks:
             x = block(x)
         return self.head(self.norm(x))
