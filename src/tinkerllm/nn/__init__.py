@@ -2,6 +2,7 @@ from tinkerllm.nn.attention import (
     GroupedQueryAttention,
     MultiHeadAttention,
     MultiQueryAttention,
+    SlidingWindowAttention,
 )
 from tinkerllm.nn.ffn import GELUFFN, SwiGLU
 from tinkerllm.nn.norm import RMSNorm
@@ -15,5 +16,6 @@ __all__ = [
     "MultiQueryAttention",
     "RMSNorm",
     "RotaryEmbedding",
+    "SlidingWindowAttention",
     "SwiGLU",
 ]
