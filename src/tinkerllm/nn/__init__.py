@@ -5,6 +5,7 @@ from tinkerllm.nn.attention import (
     SlidingWindowAttention,
 )
 from tinkerllm.nn.ffn import GELUFFN, SwiGLU
+from tinkerllm.nn.moe import SparseMoE, TopKRouter
 from tinkerllm.nn.norm import RMSNorm
 from tinkerllm.nn.position import ALiBi, RotaryEmbedding
 
@@ -17,5 +18,7 @@ __all__ = [
     "RMSNorm",
     "RotaryEmbedding",
     "SlidingWindowAttention",
+    "SparseMoE",
     "SwiGLU",
+    "TopKRouter",
 ]
