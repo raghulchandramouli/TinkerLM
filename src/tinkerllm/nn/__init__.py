@@ -1,6 +1,7 @@
 from tinkerllm.nn.attention import (
     GroupedQueryAttention,
     MultiHeadAttention,
+    MultiHeadLatentAttention,
     MultiQueryAttention,
     SlidingWindowAttention,
 )
@@ -14,6 +15,7 @@ __all__ = [
     "ALiBi",
     "GroupedQueryAttention",
     "MultiHeadAttention",
+    "MultiHeadLatentAttention",
     "MultiQueryAttention",
     "RMSNorm",
     "RotaryEmbedding",
