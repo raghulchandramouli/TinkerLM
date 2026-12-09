@@ -23,6 +23,7 @@ class GroupedQueryAttention(nn.Module):
         bias: bool = False,
         rope: RotaryEmbedding | None = None,
         alibi: ALiBi | None = None,
+        window_size: int | None = None,
     ):
         super().__init__()
         kv_heads = heads if kv_heads is None else kv_heads
@@ -34,6 +35,8 @@ class GroupedQueryAttention(nn.Module):
             )
         if alibi is not None and alibi.heads != heads:
             raise ValueError(f"alibi.heads ({alibi.heads}) must match heads ({heads})")
+        if window_size is not None and window_size < 1:
+            raise ValueError(f"window_size must be >= 1 (got {window_size})")
 
         self.dim = dim
         self.heads = heads
@@ -43,6 +46,7 @@ class GroupedQueryAttention(nn.Module):
         self.dropout = dropout
         self.rope = rope
         self.alibi = alibi
+        self.window_size = window_size
 
         self.q_proj = nn.Linear(dim, heads * self.head_dim, bias=bias)
         self.k_proj = nn.Linear(dim, kv_heads * self.head_dim, bias=bias)
@@ -66,8 +70,10 @@ class GroupedQueryAttention(nn.Module):
         if self.alibi is not None:
             scores = scores + self.alibi(time, device=x.device, dtype=scores.dtype)
 
-        causal = torch.ones(time, time, device=x.device, dtype=torch.bool).tril()
-        scores = scores.masked_fill(~causal, float("-inf"))
+        mask = torch.ones(time, time, device=x.device, dtype=torch.bool).tril()
+        if self.window_size is not None:
+            mask = mask.triu(diagonal=-(self.window_size - 1))
+        scores = scores.masked_fill(~mask, float("-inf"))
         weights = F.softmax(scores, dim=-1)
         weights = F.dropout(weights, self.dropout, training=self.training)
 
@@ -87,6 +93,7 @@ class MultiQueryAttention(GroupedQueryAttention):
         bias: bool = False,
         rope: RotaryEmbedding | None = None,
         alibi: ALiBi | None = None,
+        window_size: int | None = None,
     ):
         super().__init__(
             dim=dim,
@@ -96,4 +103,31 @@ class MultiQueryAttention(GroupedQueryAttention):
             bias=bias,
             rope=rope,
             alibi=alibi,
+            window_size=window_size,
+        )
+
+
+class SlidingWindowAttention(GroupedQueryAttention):
+    """Causal Sliding-Window Attention (Mistral; Jiang et al., 2023)."""
+
+    def __init__(
+        self,
+        dim: int,
+        heads: int,
+        window_size: int,
+        kv_heads: int | None = None,
+        dropout: float = 0.0,
+        bias: bool = False,
+        rope: RotaryEmbedding | None = None,
+        alibi: ALiBi | None = None,
+    ):
+        super().__init__(
+            dim=dim,
+            heads=heads,
+            kv_heads=kv_heads,
+            dropout=dropout,
+            bias=bias,
+            rope=rope,
+            alibi=alibi,
+            window_size=window_size,
         )
