@@ -53,10 +53,22 @@ def test_static_ntk_preserves_highest_frequency_and_scales_lowest():
     )
 
 
+@pytest.mark.parametrize("scaling", [None, NTKScaling(4), YaRNScaling(4, 32768)])
+def test_double_rope_preserves_relative_scores_at_long_offsets(scaling):
+    rope = RotaryEmbedding(128, scaling=scaling).double()
+    x = torch.zeros(1, 1, 2, 128, dtype=torch.double)
+    x[..., 1] = 1
+
+    def score(offset):
+        first, second = rope.rotate(x, offset)[0, 0]
+        return first @ second
+
+    torch.testing.assert_close(score(131072), score(0), atol=1e-10, rtol=0)
+
+
 def test_yarn_blends_frequencies_and_scales_query_key_magnitude():
     rope = RotaryEmbedding(16, scaling=YaRNScaling(4, original_max_seq_len=2048))
     original = RotaryEmbedding(16).inv_freq
-    # At dim=16 and L=2048, the transition spans rotary pairs 2 through 6.
     expected = original * torch.tensor([1, 1, 1, 0.8125, 0.625, 0.4375, 0.25, 0.25])
     torch.testing.assert_close(rope.inv_freq, expected)
     x = torch.randn(2, 3, 15, 16)

@@ -34,8 +34,6 @@ class QwenConfig:
 
 
 class _Qwen25MoE(nn.Module):
-    """Routed specialists plus one token-gated shared SwiGLU."""
-
     def __init__(
         self,
         dim: int,

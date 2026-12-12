@@ -42,7 +42,6 @@ class YaRNScaling:
 
 
 def _yarn_mix(head_dim: int, base: float, scaling: YaRNScaling) -> torch.Tensor:
-    # Solve original_context * inverse_frequency = turns * 2π for the pair index.
     log_context = math.log(scaling.original_max_seq_len / math.tau)
     scale = head_dim / (2 * math.log(base))
     fast = math.floor(scale * (log_context - math.log(scaling.beta_fast)))
@@ -92,12 +91,9 @@ class RotaryEmbedding(nn.Module):
     def _cos_sin(
         self, seq_len: int, offset: int, device: torch.device
     ) -> tuple[torch.Tensor, torch.Tensor]:
-        positions = torch.arange(
-            offset, offset + seq_len, device=device, dtype=torch.float32
-        )
-        freqs = torch.outer(
-            positions, self.inv_freq.to(device=device, dtype=torch.float32)
-        )
+        dtype = torch.promote_types(self.inv_freq.dtype, torch.float32)
+        positions = torch.arange(offset, offset + seq_len, device=device, dtype=dtype)
+        freqs = torch.outer(positions, self.inv_freq.to(device))
         emb = torch.cat((freqs, freqs), dim=-1)
         cos = emb.cos() * self.attention_scale
         sin = emb.sin() * self.attention_scale

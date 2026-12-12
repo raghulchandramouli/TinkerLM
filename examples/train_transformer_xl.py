@@ -31,7 +31,6 @@ def run_demo() -> tuple[float, float]:
         first, second = _segments(payload, train_rng)
         _, memory = model(first)
         logits, _ = model(second, memory)
-        # The payload reappears immediately after the cue at the end of the second segment.
         loss = F.cross_entropy(logits[:, -1], payload)
         optimizer.zero_grad(set_to_none=True)
         loss.backward()

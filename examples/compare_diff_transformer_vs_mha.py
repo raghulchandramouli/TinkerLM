@@ -63,7 +63,6 @@ def main() -> None:
         torch.manual_seed(seed)
         differential = build_diff_transformer(**common, heads=2, kv_heads=2)
         mha = build_llama(**common, heads=4, kv_heads=4)
-        # Shared-backbone tensors begin with identical values.
         mha.load_state_dict(differential.state_dict(), strict=False)
         generator = torch.Generator().manual_seed(seed + 100)
         held_out = {

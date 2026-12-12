@@ -19,8 +19,6 @@ def main() -> None:
     torch.manual_seed(seed)
     llama = build_llama(**common, kv_heads=2, ffn_hidden_dim=128)
     torch.manual_seed(seed)
-    # Per layer, one fewer KV head and one fewer norm save (2 * 16 + 1) * 64
-    # parameters. Eleven additional SwiGLU channels put those parameters back.
     palm = build_palm(**common, ffn_hidden_dim=139)
     assert count_parameters(llama) == count_parameters(palm)
 
