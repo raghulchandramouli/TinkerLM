@@ -1,3 +1,4 @@
+import io
 import math
 
 import pytest
@@ -23,9 +24,18 @@ def test_geglu_shape_and_grad():
     assert torch.isfinite(y).all()
     y.sum().backward()
     assert x.grad is not None and torch.isfinite(x.grad).all()
+    torch.save(ffn, io.BytesIO())
 
     with pytest.raises(ValueError):
         GeGLU(dim=0)
+
+
+@pytest.mark.parametrize("cap", [0.0, -1.0, float("inf"), float("nan")])
+def test_rejects_invalid_softcaps(cap):
+    with pytest.raises(ValueError, match="attn_logit_softcap"):
+        GroupedQueryAttention(dim=8, heads=1, attn_logit_softcap=cap)
+    with pytest.raises(ValueError, match="final_logit_softcap"):
+        build_gemma(VOCAB, dim=16, depth=1, final_logit_softcap=cap)
 
 
 def test_qk_norm_and_attn_softcap_causality():
@@ -53,9 +63,6 @@ def test_qk_norm_and_attn_softcap_causality():
         future = x.detach().clone()
         future[:, 5:] = torch.randn(2, 3, 32)
         torch.testing.assert_close(base[:, :5], attn(future)[:, :5])
-
-    with pytest.raises(ValueError, match="attn_logit_softcap"):
-        GroupedQueryAttention(dim=32, heads=4, attn_logit_softcap=0.0)
 
 
 def test_qk_norm_scales_each_head_independently():

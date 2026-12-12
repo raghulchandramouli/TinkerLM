@@ -1,3 +1,5 @@
+import math
+
 import torch
 import torch.nn.functional as F
 from torch import nn
@@ -26,10 +28,8 @@ class LanguageModel(nn.Module):
         final_logit_softcap: float | None = None,
     ):
         super().__init__()
-        if final_logit_softcap is not None and final_logit_softcap <= 0:
-            raise ValueError(
-                f"final_logit_softcap must be > 0 (got {final_logit_softcap})"
-            )
+        if final_logit_softcap is not None and not 0 < final_logit_softcap < math.inf:
+            raise ValueError("final_logit_softcap must be finite and positive")
         self.max_seq_len = max_seq_len
         self.embed_scale = embed_scale
         self.final_logit_softcap = final_logit_softcap

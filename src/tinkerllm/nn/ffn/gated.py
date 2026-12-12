@@ -65,7 +65,7 @@ class GeGLU(GatedFFN):
     ):
         super().__init__(
             dim=dim,
-            act=lambda t: F.gelu(t, approximate="tanh"),
+            act=nn.GELU(approximate="tanh"),
             hidden_dim=hidden_dim,
             multiple_of=multiple_of,
             bias=bias,

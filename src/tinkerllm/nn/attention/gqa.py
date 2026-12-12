@@ -1,3 +1,5 @@
+import math
+
 import torch
 import torch.nn.functional as F
 from torch import nn
@@ -40,8 +42,8 @@ class GroupedQueryAttention(nn.Module):
             raise ValueError(f"alibi.heads ({alibi.heads}) must match heads ({heads})")
         if window_size is not None and window_size < 1:
             raise ValueError(f"window_size must be >= 1 (got {window_size})")
-        if attn_logit_softcap is not None and attn_logit_softcap <= 0:
-            raise ValueError(f"attn_logit_softcap must be > 0 (got {attn_logit_softcap})")
+        if attn_logit_softcap is not None and not 0 < attn_logit_softcap < math.inf:
+            raise ValueError("attn_logit_softcap must be finite and positive")
 
         self.dim = dim
         self.heads = heads
