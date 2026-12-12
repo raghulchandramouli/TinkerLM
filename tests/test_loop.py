@@ -31,6 +31,14 @@ def test_repeat_is_independent_and_loop_accumulates_shared_gradients():
         Loop(layer, iterations=0)
 
 
+def test_repeat_can_run_a_shorter_stack_without_reinitializing_layers():
+    stack = Repeat(lambda: nn.Linear(3, 3), depth=3)
+    short = stack[:2]
+    assert short[0] is stack[0] and short[-1] is stack[1]
+    x = torch.randn(2, 3)
+    torch.testing.assert_close(short(x), stack[1](stack[0](x)))
+
+
 def test_loop_carries_explicit_state_and_clears_it_between_calls():
     class Cell(nn.Module):
         def forward(self, x, state):
@@ -57,6 +65,19 @@ def test_halting_freezes_each_token_and_exits_when_all_are_done():
     x = torch.tensor([[[1.0], [3.0]], [[2.0], [1.0]]])
     torch.testing.assert_close(loop(x), torch.full_like(x, 4))
     assert len(calls) == 3
+
+
+def test_halting_preserves_frozen_tokens_with_an_inplace_block():
+    loop = Loop(
+        nn.LeakyReLU(negative_slope=0.5, inplace=True),
+        iterations=4,
+        halt=lambda x, i: x[..., 0] >= -1,
+    )
+    x = torch.tensor([[[-2.0], [-8.0]]])
+    torch.testing.assert_close(loop(x), torch.full_like(x, -1))
+    x = torch.tensor([[[-2.0], [-8.0]]], requires_grad=True)
+    loop(x).sum().backward()
+    torch.testing.assert_close(x.grad, torch.tensor([[[0.5], [0.125]]]))
 
 
 def test_looped_transformer_is_causal_and_can_train():

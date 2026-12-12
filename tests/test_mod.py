@@ -54,6 +54,16 @@ def test_routing_changes_with_scores_at_capacity_one():
     assert torch.equal(out[[0, 1], [1, 0]], x[[0, 1], [1, 0]])
 
 
+def test_inplace_block_keeps_original_residual_and_router_gradient():
+    routed = MoDBlock(nn.LeakyReLU(0.5, inplace=True), dim=1, capacity_factor=0.5)
+    with torch.no_grad():
+        routed.router.weight.zero_()
+    out = routed(-torch.ones(1, 4, 1))
+    torch.testing.assert_close(out.flatten(), torch.tensor([-1.0, -1.0, -0.75, -0.75]))
+    out.sum().backward()
+    torch.testing.assert_close(routed.router.weight.grad, torch.tensor([[-0.25]]))
+
+
 def test_selected_tokens_run_in_order_and_bypass_is_exact():
     routed, block = make_router()
     x = torch.tensor(

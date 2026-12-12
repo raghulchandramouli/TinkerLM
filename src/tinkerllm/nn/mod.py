@@ -52,7 +52,7 @@ class MoDBlock(nn.Module):
         expanded = indices.unsqueeze(-1).expand(-1, -1, x.size(-1))
         selected = x.gather(1, expanded)
         gate = scores.gather(1, indices).sigmoid().to(x.dtype).unsqueeze(-1)
-        updated = selected + gate * (self.block(selected) - selected)
+        updated = selected + gate * (self.block(selected.clone()) - selected)
         return x.scatter(1, expanded, updated)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
