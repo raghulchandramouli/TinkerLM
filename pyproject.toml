@@ -30,7 +30,7 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = [
-    "core: Milestone A core transformer, attention, and training checks",
+    "core: Layer, model, training, and experiment checks",
     "remote: Remote job registry and local remote-job execution checks",
     "modal: Optional live Modal smoke test (requires modal setup and TINKERLLM_RUN_MODAL=1)",
 ]

@@ -3,6 +3,8 @@ from collections.abc import Callable
 import torch
 from torch import nn
 
+from tinkerllm._validation import is_integer
+
 HaltingRule = Callable[[torch.Tensor, int], torch.Tensor | bool]
 _STATELESS = object()
 
@@ -11,7 +13,7 @@ class Repeat(nn.Sequential):
     """Build a stack from independent calls to a layer factory."""
 
     def __init__(self, factory: Callable[[], nn.Module], depth: int):
-        if type(depth) is not int or depth < 1:
+        if not is_integer(depth) or depth < 1:
             raise ValueError("depth must be a positive integer")
         layers = [factory() for _ in range(depth)]
         seen = set()
@@ -44,7 +46,7 @@ class Loop(nn.Module):
         self, block: nn.Module, iterations: int, halt: HaltingRule | None = None
     ):
         super().__init__()
-        if type(iterations) is not int or iterations < 1:
+        if not is_integer(iterations) or iterations < 1:
             raise ValueError("iterations must be a positive integer")
         self.block = block
         self.iterations = iterations

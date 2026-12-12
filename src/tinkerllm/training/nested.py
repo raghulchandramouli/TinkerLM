@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING
 
 import torch
 
+from tinkerllm._validation import is_integer
 from tinkerllm.core.model import LanguageModel
 from tinkerllm.nn.memory import ContinuumMemorySystem
 
@@ -28,7 +29,7 @@ def cms_train_step(
     step: int,
 ) -> torch.Tensor:
     """Update each CMS level only on multiples of its period, counting from step 1."""
-    if type(step) is not int or step < 1:
+    if not is_integer(step) or step < 1:
         raise ValueError("step must be a positive integer")
     optimizer.zero_grad(set_to_none=True)
     loss = model.loss(tokens)

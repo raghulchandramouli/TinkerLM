@@ -3,6 +3,8 @@ import math
 import torch
 from torch import nn
 
+from tinkerllm._validation import is_integer
+
 
 class MoDBlock(nn.Module):
     """Run a causal residual block on a learned subset of each sequence.
@@ -24,7 +26,7 @@ class MoDBlock(nn.Module):
         if not 0 <= capacity_factor <= 1:
             raise ValueError("capacity_factor must be in [0, 1]")
         if routing_horizon is not None and (
-            type(routing_horizon) is not int or routing_horizon < 1
+            not is_integer(routing_horizon) or routing_horizon < 1
         ):
             raise ValueError("routing_horizon must be a positive integer")
         self.block = block

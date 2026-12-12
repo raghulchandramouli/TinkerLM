@@ -1,63 +1,82 @@
 # TinkerLLM
 
-> **Build, swap, and test language-model ideas in minutes.**
+TinkerLLM is a pure PyTorch workbench for small language-model experiments.
+Start with a reference model, replace a layer, and test how the change affects
+causality, training loss or the cost of a forward pass. The local examples
+generate their own training data.
 
-TinkerLLM is a lightweight, pure-PyTorch **LLM architecture research workbench** designed to shrink the gap between reading an architecture paper and running a faithful small-scale experiment.
+## Train a tiny GPT-2
 
-## Repository Structure
-
-```text
-tinkerllm/
-├── pyproject.toml
-├── README.md
-├── src/tinkerllm/
-│   ├── core/            # Composition, configs, registry, execution primitives
-│   ├── nn/
-│   │   ├── attention/   # MHA, MQA, GQA, MLA, sliding-window, linear, differential
-│   │   ├── mixers/      # Recurrent, SSM, DeltaNet, hybrid sequence mixers
-│   │   ├── ffn/         # Standard & gated feedforward networks (GELU, SwiGLU, GeGLU)
-│   │   ├── moe/         # Mixture-of-Experts layers, routers, shared experts
-│   │   ├── norm/        # LayerNorm, RMSNorm, ReZero
-│   │   └── position/    # Absolute/relative embeddings, RoPE, ALiBi
-│   ├── architectures/   # Paper-specific reference compositions
-│   ├── training/        # Portable tiny-model trainer
-│   ├── evaluation/      # Metrics, correctness checks, diagnostics
-│   ├── experiments/     # Controlled budget-matched ablations
-│   ├── remote/          # Job registry & Modal GPU runner
-│   └── verify.py        # Scoped verification CLI
-├── examples/            # Runnable scripts & demos
-├── learn/               # Annotated concept notes & labs
-└── tests/               # Shape, causality, state, and reference tests
-```
-
-## Development Setup
+Use Python 3.10 or newer. From the repository root, install the package and
+development tools in a virtual environment.
 
 ```bash
-pip install -e ".[dev]"
+python -m pip install -e ".[dev]"
+python examples/train_tiny_gpt2.py --device cpu
+python learn/gpt2_causality.py
 ```
 
-## Scoped Verification
+With uv, run `uv sync --locked --extra dev` and activate `.venv` before
+running the Python commands. For the GPU on Apple Silicon, pass
+`--device mps` to the training example.
 
-Run lint and tests by scope:
+The [GPT-2 walkthrough](learn/gpt2.md) follows the tensors from the
+embedding to the next-token loss. The [causal mixer tutorial](learn/add_architecture.md)
+builds a new model entirely in user code. For a nonsequential example,
+[combine a shortcut and a feedback loop](learn/loops.md).
+
+## Compare architectures
 
 ```bash
-python -m tinkerllm.verify                  # ruff + core + remote (local)
-python -m tinkerllm.verify --scope core     # Milestone A core checks only
-python -m tinkerllm.verify --scope remote   # remote registry, CLI dispatch, and local job smoke checks
-python -m tinkerllm.verify --scope modal    # live Modal smoke job (requires modal setup)
-python -m tinkerllm.verify --modal          # all local checks + live Modal smoke job
+python learn/attention_ablation.py --device cpu --seeds 13 37 101
 ```
 
-## Remote GPU Execution (Modal)
+The lab compares MHA, GQA and MQA at the same target count. It writes
+`runs/attention-ablation.json` with per-seed losses, hyperparameters, a
+batch fingerprint and Git revision when available. See the
+[experiment guide](learn/attention_ablation.md) for how to repeat the run.
 
-Install the optional Modal extra and authenticate once:
+Browse [TinkerLLM Learn](learn/README.md) for runnable examples, assumptions
+and links to the implementation. The [reference builders](src/tinkerllm/architectures)
+cover the original Transformer, Transformer-XL, GPT-2, LLaMA, Mistral,
+Mixtral, DeepSeek, Gemma, Qwen, PaLM, Differential Transformer, recurrent
+mixers, Mamba, Kimi Linear, MatFormer, HOPE-inspired memory, MoD and MoLT.
+These are small research models with randomly initialized weights.
+
+## Develop and verify
+
+[Core](src/tinkerllm/core) contains the block, language model, registry and
+loop primitives. [Layers](src/tinkerllm/nn) implement the PyTorch operations.
+[Training](src/tinkerllm/training) and [experiments](src/tinkerllm/experiments)
+provide optimization, checkpoint and comparison helpers. Read the
+[contribution guide](CONTRIBUTING.md) before adding a reference model.
+
+Use `save_checkpoint(path, model)` and `load_checkpoint(path, model)` from
+`tinkerllm.training` to transfer weights. Rebuild the same architecture and
+configuration before loading. The helpers save the model state dictionary.
+Whole Python objects serialized with older releases can depend on attributes
+that have since changed.
 
 ```bash
-pip install -e ".[modal]"
+python -m tinkerllm.verify                  # lint and all local tests
+python -m tinkerllm.verify --scope core     # layers, models, training and experiments
+python -m tinkerllm.verify --scope remote   # registry, dispatch and local job checks
+```
+
+## Optional Modal jobs
+
+Local verification runs without Modal credentials. To use a remote GPU,
+install the optional extra and authenticate. Live jobs can incur charges.
+
+```bash
+python -m pip install -e ".[dev,modal]"
 modal setup
+python -m tinkerllm.verify --scope modal    # live smoke job
+python -m tinkerllm.verify --modal          # all local checks and live smoke job
 ```
 
-Run any registered job on Modal (with optional keyword arguments via CLI flags or `--kwargs` JSON):
+Run a [registered job](src/tinkerllm/remote/jobs.py) with CLI flags or
+a JSON object.
 
 ```bash
 modal run src/tinkerllm/remote/modal_app.py --name smoke_verify

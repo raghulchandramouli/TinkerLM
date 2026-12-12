@@ -2,6 +2,7 @@ from collections.abc import Sequence
 
 from torch import nn
 
+from tinkerllm._validation import is_integer
 from tinkerllm.core.block import Block
 from tinkerllm.core.model import LanguageModel
 from tinkerllm.nn.attention.mha import MultiHeadAttention
@@ -34,13 +35,14 @@ def build_mod_transformer(
     if not 0 <= capacity_factor <= 1:
         raise ValueError("capacity_factor must be in [0, 1]")
     if routing_horizon is not None and (
-        type(routing_horizon) is not int or not 1 <= routing_horizon <= max_seq_len
+        not is_integer(routing_horizon) or not 1 <= routing_horizon <= max_seq_len
     ):
         raise ValueError("routing_horizon must be an integer between 1 and max_seq_len")
-    routed_layers = set(range(1, depth, 2) if mod_layers is None else mod_layers)
-    if any(type(index) is not int or not 0 <= index < depth for index in routed_layers):
+    schedule = range(1, depth, 2) if mod_layers is None else tuple(mod_layers)
+    if any(not is_integer(index) or not 0 <= index < depth for index in schedule):
         raise ValueError("mod_layers must contain zero-based layer indices below depth")
 
+    routed_layers = set(schedule)
     blocks: list[nn.Module] = []
     for index in range(depth):
         block = Block(

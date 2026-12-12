@@ -168,3 +168,8 @@ def test_mod_model_smoke_training():
     assert torch.isfinite(torch.tensor(losses)).all()
     assert losses[-1] < losses[0]
     assert not torch.equal(before, model.blocks[1].router.weight)
+
+
+def test_layer_indices_are_checked_before_duplicate_removal():
+    with pytest.raises(ValueError, match="mod_layers"):
+        build_mod_transformer(16, depth=2, mod_layers=(1, True))

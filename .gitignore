@@ -35,3 +35,5 @@ data/
 # Notebooks & OS
 .ipynb_checkpoints/
 .DS_Store
+
+/cursor-plugins/
