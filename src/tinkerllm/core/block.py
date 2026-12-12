@@ -28,3 +28,35 @@ class Block(nn.Module):
         ffn_out = self.ffn(self.norm2(x))
         x = x + (self.post_norm2(ffn_out) if self.post_norm2 is not None else ffn_out)
         return x
+
+
+class ParallelBlock(nn.Module):
+    """Residual block with a single normalized input shared by both branches.
+
+    Supply separate mixer and FFN modules or a fused module that returns the
+    combined branch output for the normalized input.
+    """
+
+    def __init__(
+        self,
+        norm: Callable[[], nn.Module],
+        *,
+        mixer: nn.Module | None = None,
+        ffn: nn.Module | None = None,
+        fused: nn.Module | None = None,
+    ):
+        super().__init__()
+        if fused is None and (mixer is None or ffn is None):
+            raise ValueError("supply both mixer and ffn, or a fused module")
+        if fused is not None and (mixer is not None or ffn is not None):
+            raise ValueError("fused and separate modules are mutually exclusive")
+        self.norm = norm()
+        self.mixer = mixer
+        self.ffn = ffn
+        self.fused = fused
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        normalized = self.norm(x)
+        if self.fused is not None:
+            return x + self.fused(normalized)
+        return x + self.mixer(normalized) + self.ffn(normalized)
