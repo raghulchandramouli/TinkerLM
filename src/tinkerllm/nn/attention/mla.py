@@ -94,8 +94,6 @@ class MultiHeadLatentAttention(nn.Module):
         self, x: torch.Tensor, state: MLACache | None = None
     ) -> tuple[torch.Tensor, MLACache]:
         batch, time, _ = x.shape
-        if not time:
-            raise ValueError("prefill requires at least one token")
         if state is not None and state.latent.ndim != 3:
             raise ValueError("MLA latent cache must have shape [batch, time, rank]")
         offset = 0 if state is None else state.latent.size(1)

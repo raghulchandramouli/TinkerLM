@@ -13,7 +13,6 @@ class SSMState(NamedTuple):
 
 
 def time_step_bias(channels: int) -> nn.Parameter:
-    # Inverse softplus gives initial positive time steps in [0.001, 0.1].
     steps = torch.empty(channels).uniform_(math.log(1e-3), math.log(1e-1)).exp()
     return nn.Parameter(steps + (-torch.expm1(-steps)).log())
 

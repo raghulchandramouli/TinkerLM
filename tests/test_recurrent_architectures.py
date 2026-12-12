@@ -4,6 +4,7 @@ import pytest
 import torch
 
 from tinkerllm.architectures import (
+    RecurrentLanguageModel,
     build_hybrid_gated_deltanet,
     build_hybrid_ssm,
     build_kimi_linear,
@@ -13,6 +14,7 @@ from tinkerllm.architectures import (
 from tinkerllm.nn import (
     GatedDeltaNet,
     KimiDeltaAttention,
+    LinearAttention,
     Mamba1,
     Mamba2,
     MultiHeadAttention,
@@ -158,3 +160,30 @@ def test_kimi_custom_ratio_and_rope():
     )
     assert model.position_embedding is None
     assert model.blocks[1].mixer.kv_cache_dim == 7
+
+
+@pytest.mark.parametrize(
+    "attention",
+    [MultiHeadAttention(12, 3), MultiHeadLatentAttention(12, 3, 5, 4, 4, 4)],
+)
+def test_attention_empty_segment_preserves_existing_cache(attention):
+    empty = torch.empty(2, 0, 12)
+    assert attention(empty).shape == empty.shape
+    _, cache = attention.prefill(torch.randn(2, 3, 12))
+    y, after = attention.prefill(empty, cache)
+    assert y.shape == empty.shape
+    torch.testing.assert_close(after, cache)
+
+
+def test_direct_recurrent_construction_uses_the_same_pre_norm_stream():
+    model = RecurrentLanguageModel(
+        vocab_size=17,
+        dim=12,
+        depth=2,
+        max_seq_len=8,
+        mixer_for_layer=lambda i: LinearAttention(12) if i == 0 else Mamba1(12),
+    )
+    tokens = torch.randint(0, 17, (2, 6))
+    logits, state = model.prefill(tokens[:, :-1])
+    last, _ = model.step(tokens[:, -1], state)
+    torch.testing.assert_close(torch.cat((logits, last[:, None]), 1), model(tokens))

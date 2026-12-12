@@ -12,17 +12,51 @@ from tinkerllm.nn.ffn import SwiGLU
 from tinkerllm.nn.mixers import (
     GatedDeltaNet,
     KimiDeltaAttention,
+    LinearAttentionState,
     Mamba1,
     Mamba2,
     SSMState,
 )
 from tinkerllm.nn.norm import RMSNorm
 
-RecurrentState = tuple[torch.Tensor | KVCache | MLACache | SSMState, ...]
+RecurrentState = tuple[
+    torch.Tensor | KVCache | MLACache | SSMState | LinearAttentionState, ...
+]
 
 
 class RecurrentLanguageModel(LanguageModel):
     """Pre-norm sequence models with one explicit state per mixer."""
+
+    def __init__(
+        self,
+        vocab_size: int,
+        dim: int,
+        depth: int,
+        max_seq_len: int,
+        mixer_for_layer: Callable[[int], nn.Module],
+        ffn_hidden_dim: int | None = None,
+        tie_weights: bool = True,
+    ) -> None:
+        if depth < 1:
+            raise ValueError("depth must be >= 1")
+
+        blocks = [
+            Block(
+                mixer=mixer_for_layer(layer),
+                ffn=SwiGLU(dim, hidden_dim=ffn_hidden_dim, bias=False),
+                norm=lambda: RMSNorm(dim),
+            )
+            for layer in range(depth)
+        ]
+        super().__init__(
+            vocab_size=vocab_size,
+            dim=dim,
+            blocks=blocks,
+            max_seq_len=max_seq_len,
+            norm=RMSNorm(dim),
+            tie_weights=tie_weights,
+            use_position_embedding=False,
+        )
 
     def prefill(
         self, tokens: torch.Tensor, state: RecurrentState | None = None
@@ -57,37 +91,6 @@ class RecurrentLanguageModel(LanguageModel):
         return self.head(self.norm(x)), tuple(states)
 
 
-def _build_lm(
-    vocab_size: int,
-    dim: int,
-    depth: int,
-    max_seq_len: int,
-    mixer_for_layer: Callable[[int], nn.Module],
-    ffn_hidden_dim: int | None,
-    tie_weights: bool,
-) -> RecurrentLanguageModel:
-    if depth < 1:
-        raise ValueError("depth must be >= 1")
-
-    blocks = [
-        Block(
-            mixer=mixer_for_layer(layer),
-            ffn=SwiGLU(dim, hidden_dim=ffn_hidden_dim, bias=False),
-            norm=lambda: RMSNorm(dim),
-        )
-        for layer in range(depth)
-    ]
-    return RecurrentLanguageModel(
-        vocab_size=vocab_size,
-        dim=dim,
-        blocks=blocks,
-        max_seq_len=max_seq_len,
-        norm=RMSNorm(dim),
-        tie_weights=tie_weights,
-        use_position_embedding=False,
-    )
-
-
 def build_mamba(
     vocab_size: int,
     dim: int = 128,
@@ -101,7 +104,7 @@ def build_mamba(
     tie_weights: bool = True,
 ) -> RecurrentLanguageModel:
     """Build a causal LM using Mamba-1 mixers and dense SwiGLU blocks."""
-    return _build_lm(
+    return RecurrentLanguageModel(
         vocab_size,
         dim,
         depth,
@@ -129,7 +132,7 @@ def build_mamba2(
     tie_weights: bool = True,
 ) -> RecurrentLanguageModel:
     """Build a causal LM using Mamba-2 SSD mixers and dense SwiGLU blocks."""
-    return _build_lm(
+    return RecurrentLanguageModel(
         vocab_size,
         dim,
         depth,
@@ -171,7 +174,7 @@ def build_hybrid_ssm(
             dim, state_size=state_size, conv_kernel=conv_kernel, expand=expand
         )
 
-    return _build_lm(
+    return RecurrentLanguageModel(
         vocab_size,
         dim,
         depth,
@@ -193,7 +196,7 @@ def build_hybrid_gated_deltanet(
     tie_weights: bool = True,
 ) -> RecurrentLanguageModel:
     """Alternate Gated DeltaNet mixers and causal multi-head attention."""
-    return _build_lm(
+    return RecurrentLanguageModel(
         vocab_size,
         dim,
         depth,
@@ -247,7 +250,7 @@ def build_kimi_linear(
             v_head_dim=head_dim,
         )
 
-    return _build_lm(
+    return RecurrentLanguageModel(
         vocab_size,
         dim,
         depth,

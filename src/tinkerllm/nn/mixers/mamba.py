@@ -69,7 +69,6 @@ class Mamba1(nn.Module):
         memory = initial_ssm(u, state, (x.size(0), self.inner_dim, self.state_size))
 
         outputs = []
-        # S6 uses the exact exponential transition and an input write scaled by dt.
         tokens = zip(*(tensor.unbind(dim=1) for tensor in (u, dt, b, c)))
         for u_t, dt_t, b_t, c_t in tokens:
             retention = (dt_t.unsqueeze(-1) * a).exp()
