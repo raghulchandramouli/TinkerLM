@@ -8,6 +8,15 @@ from tinkerllm.architectures.mixtral import (
     build_mixtral,
     count_active_parameters,
 )
+from tinkerllm.architectures.recurrent import (
+    RecurrentLanguageModel,
+    RecurrentState,
+    build_hybrid_gated_deltanet,
+    build_hybrid_ssm,
+    build_kimi_linear,
+    build_mamba,
+    build_mamba2,
+)
 
 __all__ = [
     "DeepSeekConfig",
@@ -15,10 +24,17 @@ __all__ = [
     "LlamaConfig",
     "MistralConfig",
     "MixtralConfig",
+    "RecurrentLanguageModel",
+    "RecurrentState",
     "build_deepseek",
     "build_gemma",
     "build_gpt2",
+    "build_hybrid_gated_deltanet",
+    "build_hybrid_ssm",
+    "build_kimi_linear",
     "build_llama",
+    "build_mamba",
+    "build_mamba2",
     "build_mistral",
     "build_mixtral",
     "count_active_parameters",
