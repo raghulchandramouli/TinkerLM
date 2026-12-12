@@ -16,6 +16,7 @@ from tempfile import NamedTemporaryFile
 import torch
 from torch import nn
 
+from tinkerllm._validation import is_integer
 from tinkerllm.experiments.compare import (
     ModelComparisonResult,
     compare_models,
@@ -135,9 +136,9 @@ class Experiment:
             raise ValueError(
                 "provide an experiment name and at least one model variant"
             )
-        if type(token_budget) is not int or token_budget < 1:
+        if not is_integer(token_budget) or token_budget < 1:
             raise ValueError("token_budget must be a positive integer")
-        if not seeds or any(type(seed) is not int for seed in seeds):
+        if not seeds or any(not is_integer(seed) for seed in seeds):
             raise ValueError("provide at least one integer seed")
         if len(set(seeds)) != len(seeds):
             raise ValueError("seeds must be unique")

@@ -140,3 +140,17 @@ def test_experiment_isolates_nested_settings_between_seeds_and_report():
     assert widths == [1.0, 2.0]
     widths.clear()
     assert report.models["tiny"]["hyperparameters"] == {"widths": [1.0, 2.0]}
+
+
+@pytest.mark.parametrize(
+    "budget, seeds", [(True, [0]), (2, [False]), (1.5, [1]), (2, [1.0])]
+)
+def test_budget_and_seeds_must_be_integers(budget, seeds):
+    with pytest.raises(ValueError):
+        Experiment(
+            "invalid",
+            {"tiny": ModelVariant(CountingModel, {"scale": 1.0})},
+            token_budget=budget,
+            seeds=seeds,
+            device="cpu",
+        )

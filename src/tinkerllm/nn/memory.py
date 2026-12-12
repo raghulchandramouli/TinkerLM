@@ -3,6 +3,7 @@ from collections.abc import Sequence
 import torch
 from torch import nn
 
+from tinkerllm._validation import is_integer
 from tinkerllm.nn.ffn.gelu import GELUFFN
 
 
@@ -16,7 +17,7 @@ class ContinuumMemorySystem(nn.Module):
         self.periods = tuple(periods)
         if (
             len(self.periods) < 2
-            or any(type(period) is not int or period < 1 for period in self.periods)
+            or any(not is_integer(period) or period < 1 for period in self.periods)
             or len(set(self.periods)) != len(self.periods)
         ):
             raise ValueError(

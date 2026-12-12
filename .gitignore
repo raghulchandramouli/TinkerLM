@@ -36,5 +36,4 @@ data/
 .ipynb_checkpoints/
 .DS_Store
 
-# Local editor plugin checkout
 /cursor-plugins/
