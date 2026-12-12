@@ -1,3 +1,5 @@
+import math
+
 import torch
 import torch.nn.functional as F
 from torch import nn
@@ -22,9 +24,15 @@ class LanguageModel(nn.Module):
         norm: nn.Module,
         tie_weights: bool = True,
         use_position_embedding: bool = True,
+        embed_scale: float = 1.0,
+        final_logit_softcap: float | None = None,
     ):
         super().__init__()
+        if final_logit_softcap is not None and not 0 < final_logit_softcap < math.inf:
+            raise ValueError("final_logit_softcap must be finite and positive")
         self.max_seq_len = max_seq_len
+        self.embed_scale = embed_scale
+        self.final_logit_softcap = final_logit_softcap
         self.token_embedding = nn.Embedding(vocab_size, dim)
         self.position_embedding = (
             nn.Embedding(max_seq_len, dim) if use_position_embedding else None
@@ -41,12 +49,17 @@ class LanguageModel(nn.Module):
         if time > self.max_seq_len:
             raise ValueError(f"sequence length {time} exceeds max_seq_len {self.max_seq_len}")
         x = self.token_embedding(tokens)
+        if self.embed_scale != 1.0:
+            x = x * self.embed_scale
         if self.position_embedding is not None:
             positions = torch.arange(time, device=tokens.device)
             x = x + self.position_embedding(positions)
         for block in self.blocks:
             x = block(x)
-        return self.head(self.norm(x))
+        logits = self.head(self.norm(x))
+        if self.final_logit_softcap is not None:
+            logits = self.final_logit_softcap * torch.tanh(logits / self.final_logit_softcap)
+        return logits
 
     def loss(self, tokens: torch.Tensor) -> torch.Tensor:
         if tokens.size(1) < 2:

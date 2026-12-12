@@ -1,4 +1,4 @@
+from tinkerllm.nn.ffn.gated import GeGLU, SwiGLU
 from tinkerllm.nn.ffn.gelu import GELUFFN
-from tinkerllm.nn.ffn.swiglu import SwiGLU
 
-__all__ = ["GELUFFN", "SwiGLU"]
+__all__ = ["GELUFFN", "GeGLU", "SwiGLU"]
