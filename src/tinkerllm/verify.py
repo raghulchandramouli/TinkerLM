@@ -2,7 +2,7 @@
 
 Examples:
     python -m tinkerllm.verify                  # lint + core + remote (local)
-    python -m tinkerllm.verify --scope core     # Milestone A core checks only
+    python -m tinkerllm.verify --scope core     # layers, models, training and experiments
     python -m tinkerllm.verify --scope remote   # remote registry + local job smoke checks
     python -m tinkerllm.verify --scope modal    # live Modal smoke job (requires modal setup)
     python -m tinkerllm.verify --modal          # all local checks + live Modal smoke job
@@ -33,14 +33,20 @@ def _pytest_marker_expr(scope: str, include_modal: bool) -> str:
     if scope == "modal":
         return "modal"
     if scope == "all":
-        return "core or remote or modal" if include_modal else "(core or remote) and not modal"
+        return (
+            "core or remote or modal"
+            if include_modal
+            else "(core or remote) and not modal"
+        )
     if scope == "remote":
         return "remote or modal" if include_modal else "remote and not modal"
     return scope
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Run scoped TinkerLLM verification checks.")
+    parser = argparse.ArgumentParser(
+        description="Run scoped TinkerLLM verification checks."
+    )
     parser.add_argument(
         "--scope",
         choices=SCOPES,
@@ -66,7 +72,7 @@ def main(argv: list[str] | None = None) -> int:
         venv_ruff = Path(sys.executable).parent / "ruff"
         ruff = str(venv_ruff) if venv_ruff.exists() else shutil.which("ruff")
         if ruff is not None:
-            targets = ["src/tinkerllm", "tests"]
+            targets = ["src/tinkerllm", "tests", "examples", "learn"]
             if args.scope == "remote":
                 targets = ["src/tinkerllm/remote", "tests/test_remote_registry.py"]
             failures += _run("lint", [ruff, "check", *targets]) != 0
@@ -81,7 +87,10 @@ def main(argv: list[str] | None = None) -> int:
     pytest_cmd = [sys.executable, "-m", "pytest", "-v", "-m", marker_expr]
     failures += _run(f"pytest:{args.scope}", pytest_cmd, env=env) != 0
 
-    print("\nVerification summary:", "ALL PASSED" if failures == 0 else f"{failures} step(s) failed")
+    print(
+        "\nVerification summary:",
+        "ALL PASSED" if failures == 0 else f"{failures} step(s) failed",
+    )
     return 0 if failures == 0 else 1
 
 
