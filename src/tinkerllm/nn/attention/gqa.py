@@ -15,6 +15,8 @@ class GroupedQueryAttention(nn.Module):
     - `kv_heads == heads`: standard Multi-Head Attention (MHA)
     - `kv_heads == 1`: Multi-Query Attention (MQA)
     - `1 < kv_heads < heads`: Grouped-Query Attention (GQA)
+
+    `qkv_bias` overrides `bias` for Q/K/V while the output follows `bias`.
     """
 
     def __init__(
@@ -29,6 +31,8 @@ class GroupedQueryAttention(nn.Module):
         window_size: int | None = None,
         qk_norm: bool = False,
         attn_logit_softcap: float | None = None,
+        *,
+        qkv_bias: bool | None = None,
     ):
         super().__init__()
         kv_heads = heads if kv_heads is None else kv_heads
@@ -56,9 +60,10 @@ class GroupedQueryAttention(nn.Module):
         self.window_size = window_size
         self.attn_logit_softcap = attn_logit_softcap
 
-        self.q_proj = nn.Linear(dim, heads * self.head_dim, bias=bias)
-        self.k_proj = nn.Linear(dim, kv_heads * self.head_dim, bias=bias)
-        self.v_proj = nn.Linear(dim, kv_heads * self.head_dim, bias=bias)
+        qkv_bias = bias if qkv_bias is None else qkv_bias
+        self.q_proj = nn.Linear(dim, heads * self.head_dim, bias=qkv_bias)
+        self.k_proj = nn.Linear(dim, kv_heads * self.head_dim, bias=qkv_bias)
+        self.v_proj = nn.Linear(dim, kv_heads * self.head_dim, bias=qkv_bias)
         self.out_proj = nn.Linear(dim, dim, bias=bias)
         self.q_norm = RMSNorm(self.head_dim) if qk_norm else None
         self.k_norm = RMSNorm(self.head_dim) if qk_norm else None
@@ -112,6 +117,8 @@ class MultiQueryAttention(GroupedQueryAttention):
         window_size: int | None = None,
         qk_norm: bool = False,
         attn_logit_softcap: float | None = None,
+        *,
+        qkv_bias: bool | None = None,
     ):
         super().__init__(
             dim=dim,
@@ -124,6 +131,7 @@ class MultiQueryAttention(GroupedQueryAttention):
             window_size=window_size,
             qk_norm=qk_norm,
             attn_logit_softcap=attn_logit_softcap,
+            qkv_bias=qkv_bias,
         )
 
 
@@ -142,6 +150,8 @@ class SlidingWindowAttention(GroupedQueryAttention):
         alibi: ALiBi | None = None,
         qk_norm: bool = False,
         attn_logit_softcap: float | None = None,
+        *,
+        qkv_bias: bool | None = None,
     ):
         super().__init__(
             dim=dim,
@@ -154,4 +164,5 @@ class SlidingWindowAttention(GroupedQueryAttention):
             window_size=window_size,
             qk_norm=qk_norm,
             attn_logit_softcap=attn_logit_softcap,
+            qkv_bias=qkv_bias,
         )
