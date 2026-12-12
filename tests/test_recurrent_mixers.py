@@ -267,3 +267,22 @@ def test_mamba1_s6_matches_explicit_decayed_writes():
     torch.testing.assert_close(out, expected)
     torch.testing.assert_close(state.ssm, states[-1])
     assert state.conv.shape == (1, 6, 0)
+
+
+@pytest.mark.parametrize(
+    "device", ["cpu"] + (["mps"] if torch.backends.mps.is_available() else [])
+)
+def test_kda_solves_every_head_across_batches(device):
+    torch.manual_seed(4)
+    layer = KimiDeltaAttention(dim=16, heads=4, chunk_size=5).to(device)
+    x = torch.randn(3, 13, 16, device=device, requires_grad=True)
+    y, cache = layer.prefill(x)
+    expected = []
+    state = None
+    for token in x.unbind(1):
+        result, state = layer.step(token, state)
+        expected.append(result)
+    torch.testing.assert_close(y, torch.stack(expected, 1), atol=1e-5, rtol=1e-4)
+    torch.testing.assert_close(cache, state, atol=1e-5, rtol=1e-4)
+    (grad,) = torch.autograd.grad(y.square().sum(), x)
+    assert torch.isfinite(grad).all()

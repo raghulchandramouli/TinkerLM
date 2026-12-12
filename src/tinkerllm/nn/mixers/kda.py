@@ -26,9 +26,11 @@ def _kda_chunk(
     key_interactions = torch.einsum("bhtk,bhtsk->bhts", k, decayed_keys)
     prior_read = (k * prefix_decay) @ state
     system = (beta * key_interactions).tril(diagonal=-1)
+    rhs = beta * (v - prior_read)
+    # PyTorch 2.2's MPS solver counts only the first axis as its batch.
     writes = torch.linalg.solve_triangular(
-        system, beta * (v - prior_read), upper=False, unitriangular=True
-    )
+        system.flatten(0, 1), rhs.flatten(0, 1), upper=False, unitriangular=True
+    ).reshape_as(rhs)
 
     query_interactions = torch.einsum("bhtk,bhtsk->bhts", q, decayed_keys)
     out = (q * prefix_decay) @ state + query_interactions @ writes
