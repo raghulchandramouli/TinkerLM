@@ -7,12 +7,16 @@ from tinkerllm.nn.attention.gqa import (
 )
 from tinkerllm.nn.attention.mha import MultiHeadAttention
 from tinkerllm.nn.attention.mla import MLACache, MultiHeadLatentAttention
+from tinkerllm.nn.attention.mola import LoopKV, LoopKVProjection, MoLA
 from tinkerllm.nn.attention.relative import RelativePositionAttention
 
 __all__ = [
     "DifferentialAttention",
     "GroupedQueryAttention",
+    "LoopKV",
+    "LoopKVProjection",
     "MLACache",
+    "MoLA",
     "MultiHeadAttention",
     "MultiHeadCrossAttention",
     "MultiHeadLatentAttention",
